@@ -35,6 +35,11 @@ func (m *Manager) saveClipboard() error {
 	}
 	logger.Debug("targets:", targets)
 
+	if skip, reason := m.shouldSkipClipboardCaching(targets); skip {
+		logger.Debugf("skip saving clipboard due to target %s", reason)
+		return nil
+	}
+
 	targetDataMap := m.saveTargets(targets, ts)
 	m.setContent(targetDataMap)
 	m.contentMu.Lock()
