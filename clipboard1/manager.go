@@ -360,6 +360,11 @@ func (m *Manager) handleClipboardUpdated(ts x.Timestamp) error {
 	}
 	logger.Debug("targets:", targets)
 
+	if skip, reason := m.shouldSkipClipboardCaching(targets); skip {
+		logger.Debugf("skip clipboard caching due to target %s", reason)
+		return nil
+	}
+
 	// 过滤云桌面复制的数据
 	// 判断是否从wps复制的数据并且是否包含text格式
 	var tmpTarget x.Atom
@@ -370,9 +375,7 @@ func (m *Manager) handleClipboardUpdated(ts x.Timestamp) error {
 		targetName, err := m.xc.GetAtomName(target)
 		targetName = strings.ToLower(targetName)
 		if err == nil {
-			if targetName == "uos/remote-copy" {
-				return nil
-			} else if targetName == "text/plain" {
+			if targetName == "text/plain" {
 				hasTextData = true
 				tmpTarget = target
 			} else if strings.Contains(targetName, "kingsoft") {
@@ -567,6 +570,11 @@ func (m *Manager) covertClipboardManagerSaveTargets(ev *x.SelectionRequestEvent)
 
 	logger.Debug("targets:", targets)
 
+	if skip, reason := m.shouldSkipClipboardCaching(targets); skip {
+		logger.Debugf("skip clipboard caching due to target %s", reason)
+		return nil
+	}
+
 	// 过滤云桌面复制的数据
 	// 判断是否从wps复制的数据并且是否包含text格式
 	var tmpTarget x.Atom
@@ -577,9 +585,7 @@ func (m *Manager) covertClipboardManagerSaveTargets(ev *x.SelectionRequestEvent)
 		targetName, err := m.xc.GetAtomName(target)
 		targetName = strings.ToLower(targetName)
 		if err == nil {
-			if targetName == "uos/remote-copy" {
-				return nil
-			} else if targetName == "text/plain" {
+			if targetName == "text/plain" {
 				hasTextData = true
 				tmpTarget = target
 			} else if strings.Contains(targetName, "kingsoft") {
@@ -813,12 +819,33 @@ func (m *Manager) saveTargets(targets []x.Atom, ts x.Timestamp) map[x.Atom]*Targ
 	return result
 }
 
+func shouldSkipClipboardCachingTarget(targetName string) bool {
+	return strings.EqualFold(targetName, "uos/remote-copy")
+}
+
+func (m *Manager) shouldSkipClipboardCaching(targets []x.Atom) (bool, string) {
+	for _, target := range targets {
+		targetName, err := m.xc.GetAtomName(target)
+		if err != nil {
+			logger.Warning(err)
+			continue
+		}
+		if shouldSkipClipboardCachingTarget(targetName) {
+			return true, targetName
+		}
+	}
+	return false, ""
+}
+
 func shouldIgnoreSaveTarget(target x.Atom, targetName string) bool {
 	switch target {
 	case atomTargets, atomSaveTargets,
 		atomTimestamp, atomMultiple, atomDelete,
 		atomInsertProperty, atomInsertSelection,
 		x.AtomPixmap:
+		return true
+	}
+	if shouldSkipClipboardCachingTarget(targetName) {
 		return true
 	}
 	if strings.HasPrefix(targetName, "image/") {
