@@ -197,4 +197,22 @@ func Test_shouldIgnoreSaveTarget(t *testing.T) {
 
 	assert.False(t, fn(200, "text/plain"))
 	assert.False(t, fn(200, "application/x-qt-image"))
+
+	assert.False(t, fn(200, "text/uri-list"))
+	assert.False(t, fn(200, "x-special/gnome-copied-files"))
+	assert.False(t, fn(200, "x-special/mate-copied-files"))
+	assert.False(t, fn(200, "uos/remote-copied-files"))
+	assert.True(t, fn(200, "uos/remote-copy"))
+	assert.True(t, fn(200, "UOS/REMOTE-COPY"))
+	assert.False(t, fn(200, "TEXT/URI-LIST"))
+}
+
+func Test_shouldSkipClipboardCachingTarget(t *testing.T) {
+	assert.True(t, shouldSkipClipboardCachingTarget("uos/remote-copy"))
+	assert.True(t, shouldSkipClipboardCachingTarget("UOS/Remote-Copy"))
+	assert.False(t, shouldSkipClipboardCachingTarget("text/uri-list"))
+	assert.False(t, shouldSkipClipboardCachingTarget("x-special/gnome-copied-files"))
+	assert.False(t, shouldSkipClipboardCachingTarget("x-special/mate-copied-files"))
+	assert.False(t, shouldSkipClipboardCachingTarget("uos/remote-copied-files"))
+	assert.False(t, shouldSkipClipboardCachingTarget("text/plain"))
 }
